@@ -1,0 +1,1 @@
+import{t as e}from"./preload-helper-Do0izRBh.js";await e(()=>import(`./main-CIRGoimi.js`),[],import.meta.url);
