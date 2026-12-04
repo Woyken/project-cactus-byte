@@ -1,8 +1,5 @@
 import { createFileRoute, Link } from "@tanstack/solid-router";
-import Clock from "lucide-solid/icons/clock";
-import MapPin from "lucide-solid/icons/map-pin";
-import MessageCircle from "lucide-solid/icons/message-circle";
-import Users from "lucide-solid/icons/users";
+import { Clock, MapPin, MessageCircle, Users } from "~/components/icons";
 import { createMemo, createSignal, For, Show } from "solid-js";
 import { Badge } from "~/components/ui/badge";
 import { Button } from "~/components/ui/button";
@@ -208,7 +205,7 @@ function RouteComponent() {
 								type="button"
 								variant={mode() === option.value ? "default" : "outline"}
 								class="h-9 px-3 capitalize"
-								aria-pressed={mode() === option.value}
+								aria-pressed={mode() === option.value ? "true" : "false"}
 								onClick={() => setMode(option.value)}
 							>
 								{option.label}
@@ -227,7 +224,7 @@ function RouteComponent() {
 										upcomingPreset() === preset.value ? "default" : "outline"
 									}
 									class="h-9 px-3 capitalize"
-									aria-pressed={upcomingPreset() === preset.value}
+									aria-pressed={upcomingPreset() === preset.value ? "true" : "false"}
 									onClick={() => setUpcomingPreset(preset.value)}
 								>
 									{preset.label}
@@ -247,7 +244,7 @@ function RouteComponent() {
 										pastPreset() === preset.value ? "default" : "outline"
 									}
 									class="h-9 px-3 capitalize"
-									aria-pressed={pastPreset() === preset.value}
+									aria-pressed={pastPreset() === preset.value ? "true" : "false"}
 									onClick={() => setPastPreset(preset.value)}
 								>
 									{preset.label}

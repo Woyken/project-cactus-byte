@@ -1,6 +1,6 @@
 import { defineConfig } from 'vite'
 import { tanstackRouter } from '@tanstack/router-plugin/vite'
-import solidPlugin from 'vite-plugin-solid'
+import solid from '@solidjs/vite-plugin'
 import cssInjectedByJsPlugin from 'vite-plugin-css-injected-by-js'
 import tailwindcss from '@tailwindcss/vite'
 import path, { resolve } from 'node:path'
@@ -12,7 +12,7 @@ const __dirname = path.dirname(__filename);
 export default defineConfig({
   plugins: [
     tanstackRouter({ target: 'solid', autoCodeSplitting: true }),
-    solidPlugin(),
+    solid(),
     tailwindcss(),
     cssInjectedByJsPlugin(
       {
@@ -35,12 +35,10 @@ export default defineConfig({
       input: {
         main: resolve(__dirname, 'index.html'),
         entryPoint: resolve(__dirname, 'src/entryPoint.ts'),
-        ['minimal-module-loader']: resolve(__dirname, 'src/minimal-module-loader.ts')
       },
       output: {
         entryFileNames: (chunkInfo) => {
           if (chunkInfo.name === 'entryPoint') return 'entryPoint.js';
-          if (chunkInfo.name === 'minimal-module-loader') return 'minimal-module-loader.js';
           return 'assets/[name]-[hash].js';
         }
       }

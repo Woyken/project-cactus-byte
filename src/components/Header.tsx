@@ -3,16 +3,10 @@ import { Link } from '@tanstack/solid-router'
 // import TanStackQueryHeaderUser from '../integrations/tanstack-query/header-user.tsx'
 
 import { createSignal } from 'solid-js'
-import Globe from 'lucide-solid/icons/globe'
-import Home from 'lucide-solid/icons/home'
-import Menu from 'lucide-solid/icons/menu'
-import X from 'lucide-solid/icons/x'
+import { Globe, Home, Menu, X } from './icons'
 
 export default function Header() {
   const [isOpen, setIsOpen] = createSignal(false)
-  const [groupedExpanded, setGroupedExpanded] = createSignal<
-    Record<string, boolean>
-  >({})
 
   return (
     <>

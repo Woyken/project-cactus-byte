@@ -7,7 +7,7 @@ import {
 
 import { TanStackRouterDevtools } from "@tanstack/solid-router-devtools";
 import TanStackQueryProvider from "../integrations/tanstack-query/provider.tsx";
-import "@fontsource/inter";
+import "@fontsource/inter/index.css";
 
 import { SolidQueryDevtools } from "@tanstack/solid-query-devtools";
 import Header from "../components/Header";
