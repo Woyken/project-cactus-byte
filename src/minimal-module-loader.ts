@@ -215,6 +215,21 @@ window.createModuleLoader = (baseUrl: string = ""): ModuleLoader => {
 		return transformedCode + additions;
 	}
 
+	// Vite/Rolldown may emit module specifiers as template literals without
+	// expressions (``import(`./main.js`)``). Read both forms.
+	function readStaticString(node: any): string | undefined {
+		if (!node) return undefined;
+		if (typeof node.value === "string") return node.value;
+		if (
+			node.type === "TemplateLiteral" &&
+			node.expressions?.length === 0 &&
+			node.quasis?.length === 1
+		) {
+			return node.quasis[0]?.value?.cooked ?? node.quasis[0]?.value?.raw;
+		}
+		return undefined;
+	}
+
 	// Transform imports using AST
 	// Helper function to check if import should be handled by our module loader
 	function isRelativeImport(source: string): boolean {
@@ -272,7 +287,7 @@ window.createModuleLoader = (baseUrl: string = ""): ModuleLoader => {
 					console.log(`🔍 DEBUG found ${node.type} node at depth ${depth}!`);
 
 					if (node.type === "ImportExpression") {
-						const source = node.source?.value || "";
+						const source = readStaticString(node.source) || "";
 						console.log("🔍 DEBUG found ImportExpression with source:", source);
 						if (source && isRelativeImport(source)) {
 							console.log(
@@ -309,7 +324,7 @@ window.createModuleLoader = (baseUrl: string = ""): ModuleLoader => {
 
 					// Check all CallExpressions to see what we're dealing with
 					if (node.callee?.type === "Import") {
-						const source = node.arguments?.[0]?.value || "";
+						const source = readStaticString(node.arguments?.[0]) || "";
 						console.log(
 							"🔍 DEBUG found dynamic import CallExpression (Import callee):",
 							source,
@@ -325,7 +340,7 @@ window.createModuleLoader = (baseUrl: string = ""): ModuleLoader => {
 						(node.callee?.type === "Identifier" &&
 							node.callee?.name === "import")
 					) {
-						const source = node.arguments?.[0]?.value || "";
+						const source = readStaticString(node.arguments?.[0]) || "";
 						console.log(
 							"🔍 DEBUG found dynamic import CallExpression (import identifier):",
 							source,
@@ -342,7 +357,7 @@ window.createModuleLoader = (baseUrl: string = ""): ModuleLoader => {
 						node.callee?.object?.callee?.type === "Import"
 					) {
 						// Handle import("...").then() pattern
-						const source = node.callee.object.arguments?.[0]?.value || "";
+						const source = readStaticString(node.callee.object.arguments?.[0]) || "";
 						console.log(
 							"🔍 DEBUG found dynamic import in MemberExpression (.then pattern):",
 							source,
@@ -408,6 +423,10 @@ window.createModuleLoader = (baseUrl: string = ""): ModuleLoader => {
 				if (importNode.type === "DynamicImport") {
 					// Handle dynamic imports like import("./module")
 					const source = importNode.source || "";
+					if (!source) {
+						console.warn("⚠️ Skipping dynamic import with a non-static specifier");
+						continue;
+					}
 					console.log("🔄 DEBUG found dynamic import:", source);
 
 					if (isRelativeImport(source)) {
@@ -432,7 +451,7 @@ window.createModuleLoader = (baseUrl: string = ""): ModuleLoader => {
 					}
 				} else {
 					// Handle static imports
-					const source = importNode.source?.value || "";
+					const source = readStaticString(importNode.source) || "";
 					const moduleKey = resolveModulePath(source, currentModuleKey);
 
 					if (!importNode.specifiers || importNode.specifiers.length === 0) {
@@ -539,7 +558,7 @@ window.createModuleLoader = (baseUrl: string = ""): ModuleLoader => {
 		for (const exportNode of sortedExports) {
 			const start = exportNode.start || 0;
 			const end = exportNode.end || 0;
-			const source = exportNode.source?.value || "";
+			const source = readStaticString(exportNode.source) || "";
 			const resolvedPath = resolveModulePath(source, moduleKey);
 			const tempVarName = `__temp_module_${tempModuleCounter++}`;
 
