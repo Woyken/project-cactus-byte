@@ -1,20 +1,21 @@
-import type { Accessor, Component, ComponentProps, JSX, ValidComponent } from "solid-js"
+import type { Accessor, Component } from "solid-js"
+import type { ComponentProps, ValidComponent } from "@solidjs/web"
 import {
   createContext,
-  createEffect,
   createMemo,
   createSignal,
   Match,
-  mergeProps,
-  onCleanup,
+  merge,
+  omit,
+  onSettled,
   Show,
-  splitProps,
   Switch,
   useContext
 } from "solid-js"
+import type { JSX } from "@solidjs/web"
 
-import type { PolymorphicProps } from "@kobalte/core"
-import { Polymorphic } from "@kobalte/core"
+import type { PolymorphicProps } from "@kobalte/core/polymorphic"
+import { Polymorphic } from "@kobalte/core/polymorphic"
 import type { VariantProps } from "class-variance-authority"
 import { cva } from "class-variance-authority"
 
@@ -59,14 +60,14 @@ function useSidebar() {
 export function useIsMobile(fallback = false) {
   const [isMobile, setIsMobile] = createSignal(fallback)
 
-  createEffect(() => {
+  onSettled(() => {
     const mql = window.matchMedia(`(max-width: ${MOBILE_BREAKPOINT - 1}px)`)
     const onChange = (e: MediaQueryListEvent | MediaQueryList) => {
       setIsMobile(e.matches)
     }
     mql.addEventListener("change", onChange)
     onChange(mql)
-    onCleanup(() => mql.removeEventListener("change", onChange))
+    return () => mql.removeEventListener("change", onChange)
   })
 
   return isMobile
@@ -80,22 +81,16 @@ type SidebarProviderProps = Omit<ComponentProps<"div">, "style"> & {
 }
 
 const SidebarProvider: Component<SidebarProviderProps> = (rawProps) => {
-  const props = mergeProps({ defaultOpen: true }, rawProps)
-  const [local, others] = splitProps(props, [
-    "defaultOpen",
-    "open",
-    "onOpenChange",
-    "class",
-    "style",
-    "children"
-  ])
+  const props = merge({ defaultOpen: true }, rawProps) as SidebarProviderProps
+  const local = props
+  const others = omit(props, "defaultOpen", "open", "onOpenChange", "class", "style", "children")
 
   const isMobile = useIsMobile()
   const [openMobile, setOpenMobile] = createSignal(false)
 
   // This is the internal state of the sidebar.
   // We use open and onOpenChange for control from outside the component.
-  const [_open, _setOpen] = createSignal(local.defaultOpen)
+  const [_open, _setOpen] = createSignal(() => local.defaultOpen ?? true)
   const open = () => local.open ?? _open()
   const setOpen = (value: boolean | ((value: boolean) => boolean)) => {
     if (local.onOpenChange) {
@@ -113,7 +108,7 @@ const SidebarProvider: Component<SidebarProviderProps> = (rawProps) => {
   }
 
   // Adds a keyboard shortcut to toggle the sidebar.
-  createEffect(() => {
+  onSettled(() => {
     const handleKeyDown = (event: KeyboardEvent) => {
       if (event.key === SIDEBAR_KEYBOARD_SHORTCUT && (event.metaKey || event.ctrlKey)) {
         event.preventDefault()
@@ -122,7 +117,7 @@ const SidebarProvider: Component<SidebarProviderProps> = (rawProps) => {
     }
 
     window.addEventListener("keydown", handleKeyDown)
-    onCleanup(() => window.removeEventListener("keydown", handleKeyDown))
+    return () => window.removeEventListener("keydown", handleKeyDown)
   })
 
   // We add a state so that we can do data-state="expanded" or "collapsed".
@@ -140,7 +135,7 @@ const SidebarProvider: Component<SidebarProviderProps> = (rawProps) => {
   }
 
   return (
-    <SidebarContext.Provider value={contextValue}>
+    <SidebarContext value={contextValue}>
       <div
         style={{
           "--sidebar-width": SIDEBAR_WIDTH,
@@ -155,7 +150,7 @@ const SidebarProvider: Component<SidebarProviderProps> = (rawProps) => {
       >
         {local.children}
       </div>
-    </SidebarContext.Provider>
+    </SidebarContext>
   )
 }
 
@@ -166,15 +161,16 @@ type SidebarProps = ComponentProps<"div"> & {
 }
 
 const Sidebar: Component<SidebarProps> = (rawProps) => {
-  const props = mergeProps<SidebarProps[]>(
+  const props = merge(
     {
       side: "left",
       variant: "sidebar",
       collapsible: "offcanvas"
     },
     rawProps
-  )
-  const [local, others] = splitProps(props, ["side", "variant", "collapsible", "class", "children"])
+  ) as SidebarProps
+  const local = props
+  const others = omit(props, "side", "variant", "collapsible", "class", "children")
 
   const { isMobile, state, openMobile, setOpenMobile } = useSidebar()
 
@@ -192,7 +188,7 @@ const Sidebar: Component<SidebarProps> = (rawProps) => {
         </div>
       </Match>
       <Match when={isMobile()}>
-        <Sheet open={openMobile()} onOpenChange={setOpenMobile} {...others}>
+        <Sheet open={openMobile()} onOpenChange={setOpenMobile} {...(others as ComponentProps<typeof Sheet>)}>
           <SheetContent
             data-sidebar="sidebar"
             data-mobile="true"
@@ -257,7 +253,8 @@ type SidebarTriggerProps<T extends ValidComponent = "button"> = ButtonProps<T> &
 }
 
 const SidebarTrigger = <T extends ValidComponent = "button">(props: SidebarTriggerProps<T>) => {
-  const [local, others] = splitProps(props as SidebarTriggerProps, ["class", "onClick"])
+  const local = props as SidebarTriggerProps
+  const others = omit(props as SidebarTriggerProps, "class", "onClick")
   const { toggleSidebar } = useSidebar()
 
   return (
@@ -290,14 +287,14 @@ const SidebarTrigger = <T extends ValidComponent = "button">(props: SidebarTrigg
 }
 
 const SidebarRail: Component<ComponentProps<"button">> = (props) => {
-  const [local, others] = splitProps(props, ["class"])
+  const others = omit(props, "class")
   const { toggleSidebar } = useSidebar()
 
   return (
     <button
       data-sidebar="rail"
       aria-label="Toggle Sidebar"
-      tabIndex={-1}
+      tabindex={-1}
       onClick={toggleSidebar}
       title="Toggle Sidebar"
       class={cn(
@@ -307,7 +304,7 @@ const SidebarRail: Component<ComponentProps<"button">> = (props) => {
         "group-data-[collapsible=offcanvas]:translate-x-0 group-data-[collapsible=offcanvas]:after:left-full group-data-[collapsible=offcanvas]:hover:bg-sidebar",
         "[[data-side=left][data-collapsible=offcanvas]_&]:-right-2",
         "[[data-side=right][data-collapsible=offcanvas]_&]:-left-2",
-        local.class
+        props.class
       )}
       {...others}
     />
@@ -315,13 +312,13 @@ const SidebarRail: Component<ComponentProps<"button">> = (props) => {
 }
 
 const SidebarInset: Component<ComponentProps<"main">> = (props) => {
-  const [local, others] = splitProps(props, ["class"])
+  const others = omit(props, "class")
   return (
     <main
       class={cn(
         "relative flex min-h-svh flex-1 flex-col bg-background",
         "peer-data-[variant=inset]:min-h-[calc(100svh-theme(spacing.4))] md:peer-data-[variant=inset]:m-2 md:peer-data-[state=collapsed]:peer-data-[variant=inset]:ml-2 md:peer-data-[variant=inset]:ml-0 md:peer-data-[variant=inset]:rounded-xl md:peer-data-[variant=inset]:shadow",
-        local.class
+        props.class
       )}
       {...others}
     />
@@ -333,7 +330,8 @@ type SidebarInputProps<T extends ValidComponent = "input"> = ComponentProps<
 >
 
 const SidebarInput = <T extends ValidComponent = "input">(props: SidebarInputProps<T>) => {
-  const [local, others] = splitProps(props as SidebarInputProps, ["class"])
+  const local = props as SidebarInputProps
+  const others = omit(props as SidebarInputProps, "class")
   return (
     <TextField>
       <TextFieldInput
@@ -349,23 +347,24 @@ const SidebarInput = <T extends ValidComponent = "input">(props: SidebarInputPro
 }
 
 const SidebarHeader: Component<ComponentProps<"div">> = (props) => {
-  const [local, others] = splitProps(props, ["class"])
+  const others = omit(props, "class")
   return (
-    <div data-sidebar="header" class={cn("flex flex-col gap-2 p-2", local.class)} {...others} />
+    <div data-sidebar="header" class={cn("flex flex-col gap-2 p-2", props.class)} {...others} />
   )
 }
 
 const SidebarFooter: Component<ComponentProps<"div">> = (props) => {
-  const [local, others] = splitProps(props, ["class"])
+  const others = omit(props, "class")
   return (
-    <div data-sidebar="footer" class={cn("flex flex-col gap-2 p-2", local.class)} {...others} />
+    <div data-sidebar="footer" class={cn("flex flex-col gap-2 p-2", props.class)} {...others} />
   )
 }
 
 type SidebarSeparatorProps<T extends ValidComponent = "hr"> = ComponentProps<typeof Separator<T>>
 
 const SidebarSeparator = <T extends ValidComponent = "hr">(props: SidebarSeparatorProps<T>) => {
-  const [local, others] = splitProps(props as SidebarSeparatorProps, ["class"])
+  const local = props as SidebarSeparatorProps
+  const others = omit(props as SidebarSeparatorProps, "class")
   return (
     <Separator
       data-sidebar="separator"
@@ -376,13 +375,13 @@ const SidebarSeparator = <T extends ValidComponent = "hr">(props: SidebarSeparat
 }
 
 const SidebarContent: Component<ComponentProps<"div">> = (props) => {
-  const [local, others] = splitProps(props, ["class"])
+  const others = omit(props, "class")
   return (
     <div
       data-sidebar="content"
       class={cn(
         "flex min-h-0 flex-1 flex-col gap-2 overflow-auto group-data-[collapsible=icon]:overflow-hidden",
-        local.class
+        props.class
       )}
       {...others}
     />
@@ -390,11 +389,11 @@ const SidebarContent: Component<ComponentProps<"div">> = (props) => {
 }
 
 const SidebarGroup: Component<ComponentProps<"div">> = (props) => {
-  const [local, others] = splitProps(props, ["class"])
+  const others = omit(props, "class")
   return (
     <div
       data-sidebar="group"
-      class={cn("relative flex w-full min-w-0 flex-col p-2", local.class)}
+      class={cn("relative flex w-full min-w-0 flex-col p-2", props.class)}
       {...others}
     />
   )
@@ -405,7 +404,8 @@ type SidebarGroupLabelProps<T extends ValidComponent = "div"> = ComponentProps<T
 const SidebarGroupLabel = <T extends ValidComponent = "div">(
   props: PolymorphicProps<T, SidebarGroupLabelProps<T>>
 ) => {
-  const [local, others] = splitProps(props as SidebarGroupLabelProps, ["class"])
+  const local = props as SidebarGroupLabelProps
+  const others = omit(props as SidebarGroupLabelProps, "class")
 
   return (
     <Polymorphic<SidebarGroupLabelProps>
@@ -426,7 +426,8 @@ type SidebarGroupActionProps<T extends ValidComponent = "button"> = ComponentPro
 const SidebarGroupAction = <T extends ValidComponent = "button">(
   props: PolymorphicProps<T, SidebarGroupActionProps<T>>
 ) => {
-  const [local, others] = splitProps(props as SidebarGroupActionProps, ["class"])
+  const local = props as SidebarGroupActionProps
+  const others = omit(props as SidebarGroupActionProps, "class")
   return (
     <Polymorphic<SidebarGroupActionProps>
       as="button"
@@ -444,25 +445,27 @@ const SidebarGroupAction = <T extends ValidComponent = "button">(
 }
 
 const SidebarGroupContent: Component<ComponentProps<"div">> = (props) => {
-  const [local, others] = splitProps(props, ["class"])
-  return <div data-sidebar="group-content" class={cn("w-full text-sm", local.class)} {...others} />
+  const others = omit(props, "class")
+  return (
+    <div data-sidebar="group-content" class={cn("w-full text-sm", props.class)} {...others} />
+  )
 }
 
 const SidebarMenu: Component<ComponentProps<"ul">> = (props) => {
-  const [local, others] = splitProps(props, ["class"])
+  const others = omit(props, "class")
   return (
     <ul
       data-sidebar="menu"
-      class={cn("flex w-full min-w-0 flex-col gap-1", local.class)}
+      class={cn("flex w-full min-w-0 flex-col gap-1", props.class)}
       {...others}
     />
   )
 }
 
 const SidebarMenuItem: Component<ComponentProps<"li">> = (props) => {
-  const [local, others] = splitProps(props, ["class"])
+  const others = omit(props, "class")
   return (
-    <li data-sidebar="menu-item" class={cn("group/menu-item relative", local.class)} {...others} />
+    <li data-sidebar="menu-item" class={cn("group/menu-item relative", props.class)} {...others} />
   )
 }
 
@@ -497,14 +500,10 @@ type SidebarMenuButtonProps<T extends ValidComponent = "button"> = ComponentProp
 const SidebarMenuButton = <T extends ValidComponent = "button">(
   rawProps: PolymorphicProps<T, SidebarMenuButtonProps<T>>
 ) => {
-  const props = mergeProps({ isActive: false, variant: "default", size: "default" }, rawProps)
-  const [local, others] = splitProps(props as SidebarMenuButtonProps, [
-    "isActive",
-    "tooltip",
-    "variant",
-    "size",
-    "class"
-  ])
+  const props = merge({ isActive: false, variant: "default", size: "default" }, rawProps) as
+    SidebarMenuButtonProps
+  const local = props
+  const others = omit(props, "isActive", "tooltip", "variant", "size", "class")
   const { isMobile, state } = useSidebar()
 
   const button = (
@@ -540,8 +539,9 @@ type SidebarMenuActionProps<T extends ValidComponent = "button"> = ComponentProp
 const SidebarMenuAction = <T extends ValidComponent = "button">(
   rawProps: PolymorphicProps<T, SidebarMenuActionProps<T>>
 ) => {
-  const props = mergeProps({ showOnHover: false }, rawProps)
-  const [local, others] = splitProps(props as SidebarMenuActionProps, ["class", "showOnHover"])
+  const props = merge({ showOnHover: false }, rawProps) as SidebarMenuActionProps
+  const local = props
+  const others = omit(props, "class", "showOnHover")
 
   return (
     <Polymorphic<SidebarMenuActionProps>
@@ -565,7 +565,7 @@ const SidebarMenuAction = <T extends ValidComponent = "button">(
 }
 
 const SidebarMenuBadge: Component<ComponentProps<"div">> = (props) => {
-  const [local, others] = splitProps(props, ["class"])
+  const others = omit(props, "class")
   return (
     <div
       data-sidebar="menu-badge"
@@ -576,7 +576,7 @@ const SidebarMenuBadge: Component<ComponentProps<"div">> = (props) => {
         "peer-data-[size=default]/menu-button:top-1.5",
         "peer-data-[size=lg]/menu-button:top-2.5",
         "group-data-[collapsible=icon]:hidden",
-        local.class
+        props.class
       )}
       {...others}
     />
@@ -588,8 +588,9 @@ type SidebarMenuSkeletonProps = ComponentProps<"div"> & {
 }
 
 const SidebarMenuSkeleton: Component<SidebarMenuSkeletonProps> = (rawProps) => {
-  const props = mergeProps({ showIcon: false }, rawProps)
-  const [local, others] = splitProps(props, ["class", "showIcon"])
+  const props = merge({ showIcon: false }, rawProps) as SidebarMenuSkeletonProps
+  const local = props
+  const others = omit(props, "class", "showIcon")
 
   // Random width between 50 to 90%.
   const width = createMemo(() => `${Math.floor(Math.random() * 40) + 50}%`)
@@ -613,14 +614,14 @@ const SidebarMenuSkeleton: Component<SidebarMenuSkeletonProps> = (rawProps) => {
 }
 
 const SidebarMenuSub: Component<ComponentProps<"ul">> = (props) => {
-  const [local, others] = splitProps(props, ["class"])
+  const others = omit(props, "class")
   return (
     <ul
       data-sidebar="menu-sub"
       class={cn(
         "mx-3.5 flex min-w-0 translate-x-px flex-col gap-1 border-l border-sidebar-border px-2.5 py-0.5",
         "group-data-[collapsible=icon]:hidden",
-        local.class
+        props.class
       )}
       {...others}
     />
@@ -637,12 +638,9 @@ type SidebarMenuSubButtonProps<T extends ValidComponent = "a"> = ComponentProps<
 const SidebarMenuSubButton = <T extends ValidComponent = "a">(
   rawProps: PolymorphicProps<T, SidebarMenuSubButtonProps<T>>
 ) => {
-  const props = mergeProps({ size: "md" }, rawProps)
-  const [local, others] = splitProps(props as SidebarMenuSubButtonProps, [
-    "size",
-    "isActive",
-    "class"
-  ])
+  const props = merge({ size: "md" }, rawProps) as SidebarMenuSubButtonProps
+  const local = props
+  const others = omit(props, "size", "isActive", "class")
 
   return (
     <Polymorphic<SidebarMenuSubButtonProps>

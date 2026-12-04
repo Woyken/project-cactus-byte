@@ -1,5 +1,6 @@
-import type { ValidComponent } from "solid-js"
-import { splitProps, type Component } from "solid-js"
+import type { Component } from "solid-js"
+import type { ValidComponent } from "@solidjs/web"
+import { omit } from "solid-js"
 
 import type { PolymorphicProps } from "@kobalte/core/polymorphic"
 import * as TooltipPrimitive from "@kobalte/core/tooltip"
@@ -18,7 +19,8 @@ type TooltipContentProps<T extends ValidComponent = "div"> =
 const TooltipContent = <T extends ValidComponent = "div">(
   props: PolymorphicProps<T, TooltipContentProps<T>>
 ) => {
-  const [local, others] = splitProps(props as TooltipContentProps, ["class"])
+  const local = props as TooltipContentProps
+  const others = omit(props as TooltipContentProps, "class")
   return (
     <TooltipPrimitive.Portal>
       <TooltipPrimitive.Content

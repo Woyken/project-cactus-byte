@@ -1,6 +1,6 @@
 import { defineConfig } from 'vite'
 import { tanstackRouter } from '@tanstack/router-plugin/vite'
-import solidPlugin from 'vite-plugin-solid'
+import solid from '@solidjs/vite-plugin'
 import cssInjectedByJsPlugin from 'vite-plugin-css-injected-by-js'
 import tailwindcss from '@tailwindcss/vite'
 import path, { resolve } from 'node:path'
@@ -12,7 +12,7 @@ const __dirname = path.dirname(__filename);
 export default defineConfig({
   plugins: [
     tanstackRouter({ target: 'solid', autoCodeSplitting: true }),
-    solidPlugin(),
+    solid(),
     tailwindcss(),
     cssInjectedByJsPlugin(
       {

@@ -1,6 +1,6 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/solid-query'
 
-import type { JSX } from 'solid-js'
+import type { JSX } from '@solidjs/web'
 
 const queryClient = new QueryClient()
 

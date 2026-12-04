@@ -183,7 +183,7 @@ function CompetitionRoute() {
 												type="button"
 												variant={isActive ? "default" : "outline"}
 												class="h-9 px-3"
-												aria-pressed={isActive}
+												aria-pressed={isActive ? "true" : "false"}
 												onClick={() => handleTabSelect(tab.view)}
 											>
 												{tab.label}
@@ -298,7 +298,7 @@ function DivisionResults(props: {
 						fallback={
 							<TableRow>
 								<TableCell
-									colSpan={columnCount}
+									colspan={columnCount}
 									class="text-center text-sm text-muted-foreground"
 								>
 									No players for this view yet.
