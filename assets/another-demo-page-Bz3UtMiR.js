@@ -1,0 +1,1 @@
+import{v as e}from"./web-DkRL4r3_.js";import"./another-demo-page-2xPdsFVV.js";var t=e(`<div>Hello "/another-demo-page"!`);function n(){return t()}export{n as component};
