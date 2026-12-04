@@ -35,12 +35,10 @@ export default defineConfig({
       input: {
         main: resolve(__dirname, 'index.html'),
         entryPoint: resolve(__dirname, 'src/entryPoint.ts'),
-        ['minimal-module-loader']: resolve(__dirname, 'src/minimal-module-loader.ts')
       },
       output: {
         entryFileNames: (chunkInfo) => {
           if (chunkInfo.name === 'entryPoint') return 'entryPoint.js';
-          if (chunkInfo.name === 'minimal-module-loader') return 'minimal-module-loader.js';
           return 'assets/[name]-[hash].js';
         }
       }
