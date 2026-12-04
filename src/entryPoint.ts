@@ -3,4 +3,6 @@
 // document.head.innerHTML = '';
 // document.body.appendChild(document.createElement('div')).id = 'app';
 // // Now we can render the main app
-import("./main")
+await import("./main");
+
+export {};

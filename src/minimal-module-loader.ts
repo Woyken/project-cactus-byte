@@ -34,7 +34,7 @@ declare global {
 	interface Window {
 		createModuleLoader: (baseUrl?: string) => ModuleLoader;
 		__hmr_cleanups?: (() => void)[];
-		loadPageFromCdn: () => void;
+		loadPageFromCdn: () => Promise<void>;
 	}
 }
 
@@ -941,19 +941,33 @@ import { version as packageJsonVersion } from "../package.json" with {
 	type: "json",
 };
 
-window.loadPageFromCdn = () => {
-	// Initialize the module loader
+function resetHostPage() {
+	// Take over the host page before importing the app, so its styles and
+	// scripts do not leak into the standalone UI.
 	document.body.innerHTML = "";
 	document.head.innerHTML = "";
-	document.body.appendChild(document.createElement("div")).id = "app";
+	const root = document.createElement("div");
+	root.id = "app";
+	document.body.appendChild(root);
+}
 
-	const loader = window.createModuleLoader(
-		`https://cdn.jsdelivr.net/gh/Woyken/project-cactus-byte@${packageJsonVersion}/`,
-	);
-	loader.loadScript(
-		`https://cdn.jsdelivr.net/gh/Woyken/project-cactus-byte@${packageJsonVersion}/entryPoint.js`,
-	);
+window.loadPageFromCdn = async () => {
+	resetHostPage();
 
-	// const loader = window.createModuleLoader('http://localhost:3000/');
-	// loader.loadScript('http://localhost:3000/src/entryPoint.ts');
+	const baseUrl = `https://cdn.jsdelivr.net/gh/Woyken/project-cactus-byte@${packageJsonVersion}/`;
+
+	// Native ESM boots in ~1s. The eval loader is kept as a fallback for
+	// environments that block dynamic imports; it transforms every chunk at
+	// runtime and is much slower.
+	try {
+		await import(/* @vite-ignore */ `${baseUrl}entryPoint.js`);
+	} catch (error) {
+		console.warn(
+			"Native module loading failed; falling back to the eval loader.",
+			error,
+		);
+		resetHostPage();
+		const loader = window.createModuleLoader(baseUrl);
+		await loader.loadScript(`${baseUrl}entryPoint.js`);
+	}
 };
