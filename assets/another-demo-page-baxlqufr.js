@@ -1,0 +1,1 @@
+import{y as e}from"./web-RgmLaIDs.js";import"./another-demo-page-BMBzGz-a.js";var t=e(`<div>Hello "/another-demo-page"!`);function n(){return t()}export{n as component};

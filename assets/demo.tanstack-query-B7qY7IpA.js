@@ -1,0 +1,1 @@
+import{n as e,t}from"./lazyRouteComponent-DABjojWc.js";import{t as n}from"./preload-helper-Do0izRBh.js";var r=e(`/demo/tanstack-query`)({component:t(()=>n(()=>import(`./demo.tanstack-query-BA5mYKWx.js`),[],import.meta.url),`component`)});export{r as t};

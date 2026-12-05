@@ -1,0 +1,1 @@
+import{n as e,t}from"./lazyRouteComponent-DABjojWc.js";import{t as n}from"./preload-helper-Do0izRBh.js";var r=e(`/`)({component:t(()=>n(()=>import(`./routes-D03qBOTC.js`),[],import.meta.url),`component`)});export{r as t};
